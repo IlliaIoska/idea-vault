@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Idea Vault — Capture & Track Your Ideas</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0a0e12;
+    --surface: #111620;
+    --surface2: #181e2a;
+    --border: rgba(255,255,255,0.07);
+    --ink: #e8edf4;
+    --ink2: #a0aab8;
+    --ink3: #5a6475;
+    --gold: #f5c842;
+    --gold-dim: rgba(245,200,66,0.1);
+    --blue: #4a9eff;
+    --blue-dim: rgba(74,158,255,0.1);
+    --green: #4ade80;
+    --green-dim: rgba(74,222,128,0.1);
+    --red: #f87171;
+    --purple: #c084fc;
+    --teal: #2dd4bf;
+    --orange: #fb923c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); font-family: 'DM Sans', sans-serif; color: var(--ink); min-height: 100vh; }
+  .app { max-width: 900px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+
+  .header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+  .logo { font-family: 'Playfair Display', serif; font-size: 24px; font-weight: 500; }
+  .logo span { color: var(--gold); }
+  .header-right { display: flex; gap: 8px; align-items: center; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .stat-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 10px; padding: 1rem; }
+  .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink2); margin-bottom: 6px; }
+  .stat-value { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 500; line-height: 1; }
+  .stat-sub { font-size: 12px; color: var(--ink2); margin-top: 4px; }
+  .stat-card.gold { border-color: var(--gold); background: var(--gold-dim); }
+  .stat-card.gold .stat-value { color: var(--gold); }
+
+  .toolbar { display: flex; gap: 8px; margin-bottom: 1.25rem; flex-wrap: wrap; align-items: center; }
+  .filter-btn { padding: 5px 14px; border-radius: 20px; font-size: 12px; cursor: pointer; border: 0.5px solid var(--border); background: transparent; color: var(--ink2); font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+  .filter-btn.active { background: var(--gold); color: #000; border-color: var(--gold); font-weight: 500; }
+  .filter-btn:hover:not(.active) { border-color: var(--gold); color: var(--gold); }
+  .search-wrap { flex: 1; min-width: 160px; }
+  .search-wrap input { width: 100%; padding: 5px 12px; border-radius: 20px; border: 0.5px solid var(--border); background: var(--surface2); color: var(--ink); font-size: 13px; font-family: 'DM Sans', sans-serif; outline: none; }
+  .search-wrap input:focus { border-color: var(--gold); }
+  .search-wrap input::placeholder { color: var(--ink3); }
+
+  .ideas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-bottom: 1.5rem; }
+  .idea-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 12px; padding: 1.1rem; cursor: pointer; transition: all 0.15s; position: relative; overflow: hidden; }
+  .idea-card:hover { border-color: rgba(255,255,255,0.15); transform: translateY(-1px); }
+  .idea-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+  .idea-card.status-raw::before { background: var(--ink3); }
+  .idea-card.status-exploring::before { background: var(--blue); }
+  .idea-card.status-building::before { background: var(--gold); }
+  .idea-card.status-shelved::before { background: var(--purple); }
+  .idea-card.status-shipped::before { background: var(--green); }
+
+  .idea-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; gap: 8px; }
+  .idea-title { font-size: 14px; font-weight: 500; line-height: 1.35; flex: 1; }
+  .idea-cat { font-size: 10px; padding: 2px 8px; border-radius: 20px; font-weight: 500; flex-shrink: 0; margin-top: 1px; }
+  .idea-body { font-size: 12px; color: var(--ink2); line-height: 1.55; margin-bottom: 10px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .idea-footer { display: flex; justify-content: space-between; align-items: center; }
+  .idea-status { font-size: 11px; font-family: 'DM Mono', monospace; }
+  .idea-date { font-size: 11px; color: var(--ink3); }
+  .idea-actions { display: flex; gap: 4px; opacity: 0; transition: opacity 0.15s; }
+  .idea-card:hover .idea-actions { opacity: 1; }
+  .icon-btn { width: 24px; height: 24px; border-radius: 6px; border: 0.5px solid var(--border); background: var(--surface2); color: var(--ink3); font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .icon-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .icon-btn.del:hover { border-color: var(--red); color: var(--red); }
+
+  .rate-chart { display: flex; align-items: flex-end; gap: 5px; height: 80px; }
+  .rate-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; height: 100%; justify-content: flex-end; }
+  .rate-bar { width: 100%; border-radius: 3px 3px 0 0; min-height: 2px; background: var(--gold-dim); border: 0.5px solid rgba(245,200,66,0.3); }
+  .rate-bar.has-ideas { background: var(--gold); border-color: var(--gold); }
+  .rate-lbl { font-size: 9px; color: var(--ink3); font-family: 'DM Mono', monospace; }
+
+  .status-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .status-name { font-size: 13px; flex: 1; }
+  .status-bar-track { flex: 2; height: 5px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .status-bar-fill { height: 100%; border-radius: 3px; }
+  .status-count { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--ink2); min-width: 20px; text-align: right; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 12px; padding: 1.25rem; }
+  .card-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink2); margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 0.5px solid var(--border); }
+
+  .btn { padding: 0.5rem 1rem; border-radius: 8px; font-size: 13px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; border: 0.5px solid var(--border); background: var(--surface2); color: var(--ink2); }
+  .btn:hover { border-color: var(--gold); color: var(--gold); }
+  .btn-primary { background: var(--gold); color: #000; border-color: var(--gold); font-weight: 600; }
+  .btn-primary:hover { background: #e0b430; color: #000; }
+  .btn-sm { padding: 0.3rem 0.7rem; font-size: 12px; }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 1rem; }
+  .modal { background: var(--surface); border-radius: 14px; padding: 1.5rem; width: 100%; max-width: 480px; border: 1px solid var(--border); max-height: 90vh; overflow-y: auto; }
+  .modal-title { font-family: 'Playfair Display', serif; font-size: 20px; margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 0.5px solid var(--border); }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.25rem; padding-top: 1rem; border-top: 0.5px solid var(--border); }
+  .form-group { margin-bottom: 1rem; }
+  .form-label { font-size: 11px; color: var(--ink2); margin-bottom: 0.4rem; display: block; text-transform: uppercase; letter-spacing: 0.06em; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  input[type=text], textarea, select { width: 100%; padding: 0.55rem 0.75rem; border: 0.5px solid var(--border); border-radius: 8px; font-size: 14px; font-family: 'DM Sans', sans-serif; background: var(--surface2); color: var(--ink); outline: none; transition: border-color 0.15s; resize: vertical; }
+  input[type=text]:focus, textarea:focus, select:focus { border-color: var(--gold); }
+  textarea { min-height: 90px; }
+
+  .empty-state { text-align: center; padding: 3rem 1rem; color: var(--ink3); font-size: 13px; grid-column: 1 / -1; }
+  .hidden { display: none !important; }
+  .tag { font-size: 10px; padding: 2px 8px; border-radius: 20px; font-weight: 500; }
+
+  @media (max-width: 600px) {
+    .stats-grid { grid-template-columns: repeat(3, 1fr); }
+    .grid-2 { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="logo">Idea<span>Vault</span></div>
+    <div class="header-right">
+      <button class="btn btn-primary" onclick="openAdd()">+ Capture idea</button>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card gold">
+      <div class="stat-label">Total ideas</div>
+      <div class="stat-value" id="stat-total">0</div>
+      <div class="stat-sub">in the vault</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">This week</div>
+      <div class="stat-value" id="stat-week">0</div>
+      <div class="stat-sub">new captures</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Building</div>
+      <div class="stat-value" id="stat-building">0</div>
+      <div class="stat-sub">in progress</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Shipped</div>
+      <div class="stat-value" id="stat-shipped">0</div>
+      <div class="stat-sub">completed</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Categories</div>
+      <div class="stat-value" id="stat-cats">0</div>
+      <div class="stat-sub">distinct areas</div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="search-wrap">
+      <input type="text" id="search" placeholder="Search ideas..." oninput="render()" />
+    </div>
+    <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+    <button class="filter-btn" onclick="setFilter('raw', this)">Raw</button>
+    <button class="filter-btn" onclick="setFilter('exploring', this)">Exploring</button>
+    <button class="filter-btn" onclick="setFilter('building', this)">Building</button>
+    <button class="filter-btn" onclick="setFilter('shipped', this)">Shipped</button>
+    <button class="filter-btn" onclick="setFilter('shelved', this)">Shelved</button>
+  </div>
+
+  <div class="ideas-grid" id="ideas-grid"></div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Ideas captured — last 8 weeks</div>
+      <div class="rate-chart" id="rate-chart"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">By status</div>
+      <div id="status-breakdown"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="modal-add">
+  <div class="modal">
+    <div class="modal-title" id="modal-add-title">Capture an idea</div>
+    <div class="form-group">
+      <label class="form-label">Title</label>
+      <input type="text" id="i-title" placeholder="What's the idea?" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <textarea id="i-desc" placeholder="Elaborate — what problem does it solve? What's interesting about it?"></textarea>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <input type="text" id="i-cat" placeholder="e.g. Product, Health, Tool" list="cat-list" />
+        <datalist id="cat-list"></datalist>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <select id="i-status">
+          <option value="raw">Raw — just captured</option>
+          <option value="exploring">Exploring</option>
+          <option value="building">Building</option>
+          <option value="shelved">Shelved</option>
+          <option value="shipped">Shipped</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModals()">Cancel</button>
+      <button class="btn btn-primary" id="save-btn" onclick="saveIdea()">Save idea</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="modal-view">
+  <div class="modal">
+    <div class="modal-title" id="view-title"></div>
+    <div style="font-size:13px;color:var(--ink2);line-height:1.7;margin-bottom:1rem;" id="view-desc"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem;" id="view-meta"></div>
+    <div class="form-group">
+      <label class="form-label">Update status</label>
+      <select id="view-status" onchange="updateStatus()"></select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModals()">Close</button>
+      <button class="btn" onclick="editIdea()">Edit</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STATUSES = {
+  raw:       { label: 'Raw',       color: '#5a6475' },
+  exploring: { label: 'Exploring', color: '#4a9eff' },
+  building:  { label: 'Building',  color: '#f5c842' },
+  shelved:   { label: 'Shelved',   color: '#c084fc' },
+  shipped:   { label: 'Shipped',   color: '#4ade80' },
+};
+
+const CAT_COLORS = ['#4a9eff','#4ade80','#f5c842','#c084fc','#2dd4bf','#fb923c','#f87171','#a3e635'];
+
+let ideas = JSON.parse(localStorage.getItem('iv_ideas') || '[]');
+let filter = 'all';
+let editingId = null;
+let viewingId = null;
+
+if (!ideas.length) {
+  const ago = n => { const d = new Date(); d.setDate(d.getDate()-n); return d.toISOString().split('T')[0]; };
+  ideas = [
+    { id:1,  title:'AI proposal generator for freelancers', desc:'Freelancers waste hours writing proposals. An AI tool that takes project details and generates a polished, personalized proposal in seconds. Charge $29/mo.', cat:'Product', status:'building', date:ago(0) },
+    { id:2,  title:'Personal energy tracker', desc:'Log morning, afternoon and evening energy levels. Surface patterns — when am I at peak? What affects my energy most? Helps optimize daily schedule.', cat:'Health', status:'shipped', date:ago(2) },
+    { id:3,  title:'In-person connection tracker', desc:'Loneliness epidemic is real. An app that tracks who you\'ve seen in person, reminds you when you\'re overdue, shows streaks of consistent social habits.', cat:'Product', status:'shipped', date:ago(4) },
+    { id:4,  title:'Spend pulse dashboard', desc:'Daily spend tracker that shows burn rate visually by category. Budget limits, bar charts, weekly/monthly/yearly views. Single HTML file.', cat:'Finance', status:'shipped', date:ago(6) },
+    { id:5,  title:'First principles decision journal', desc:'Log big decisions with the reasoning behind them. Review outcomes later. Build a track record of how you think and improve decision quality over time.', cat:'Productivity', status:'exploring', date:ago(9) },
+    { id:6,  title:'Sleep quality optimizer', desc:'Log sleep time, quality, and next-day performance. Find correlations — what bedtime, environment, or pre-sleep routine leads to best performance days?', cat:'Health', status:'exploring', date:ago(11) },
+    { id:7,  title:'Wardrobe system builder', desc:'Catalog your clothes, tag by function/occasion, surface outfit combinations you haven\'t tried. Helps build a functional wardrobe without buying more.', cat:'Lifestyle', status:'raw', date:ago(14) },
+    { id:8,  title:'Deep work session tracker', desc:'Log focus blocks with topic, duration, and quality rating. Weekly view of total focused hours. Helps build the deep work habit systematically.', cat:'Productivity', status:'raw', date:ago(18) },
+    { id:9,  title:'Nutrition pattern logger', desc:'Simple daily log of meal timing, quality rating, and energy impact. Not calorie counting — pattern recognition. What eating behavior leads to best energy?', cat:'Health', status:'shelved', date:ago(22) },
+    { id:10, title:'Car maintenance tracker', desc:'Log services, mileage, costs. Get reminders for upcoming maintenance. Simple dashboard showing vehicle health and total spend over time.', cat:'Tool', status:'raw', date:ago(30) },
+  ];
+  localStorage.setItem('iv_ideas', JSON.stringify(ideas));
+}
+
+function save() { localStorage.setItem('iv_ideas', JSON.stringify(ideas)); }
+function today() { return new Date().toISOString().split('T')[0]; }
+function daysAgo(n) { const d = new Date(); d.setDate(d.getDate()-n); return d.toISOString().split('T')[0]; }
+
+function getCatColor(cat) {
+  const cats = [...new Set(ideas.map(i => i.cat))];
+  return CAT_COLORS[cats.indexOf(cat) % CAT_COLORS.length];
+}
+
+function setFilter(f, el) {
+  filter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+function openAdd() {
+  editingId = null;
+  document.getElementById('modal-add-title').textContent = 'Capture an idea';
+  document.getElementById('save-btn').textContent = 'Save idea';
+  document.getElementById('i-title').value = '';
+  document.getElementById('i-desc').value = '';
+  document.getElementById('i-cat').value = '';
+  document.getElementById('i-status').value = 'raw';
+  updateCatList();
+  document.getElementById('modal-add').classList.remove('hidden');
+}
+
+function editIdea() {
+  closeModals();
+  const idea = ideas.find(i => i.id === viewingId);
+  if (!idea) return;
+  editingId = idea.id;
+  document.getElementById('modal-add-title').textContent = 'Edit idea';
+  document.getElementById('save-btn').textContent = 'Update idea';
+  document.getElementById('i-title').value = idea.title;
+  document.getElementById('i-desc').value = idea.desc;
+  document.getElementById('i-cat').value = idea.cat;
+  document.getElementById('i-status').value = idea.status;
+  updateCatList();
+  document.getElementById('modal-add').classList.remove('hidden');
+}
+
+function openView(id) {
+  const idea = ideas.find(i => i.id === id);
+  if (!idea) return;
+  viewingId = id;
+  document.getElementById('view-title').textContent = idea.title;
+  document.getElementById('view-desc').textContent = idea.desc || 'No description added.';
+  const color = getCatColor(idea.cat);
+  document.getElementById('view-meta').innerHTML = `
+    <span class="tag" style="background:${color}22;color:${color}">${idea.cat}</span>
+    <span class="tag" style="background:${STATUSES[idea.status].color}22;color:${STATUSES[idea.status].color}">${STATUSES[idea.status].label}</span>
+    <span class="tag" style="background:var(--surface2);color:var(--ink3)">${idea.date}</span>`;
+  const sel = document.getElementById('view-status');
+  sel.innerHTML = Object.entries(STATUSES).map(([k,v]) =>
+    `<option value="${k}" ${k === idea.status ? 'selected' : ''}>${v.label}</option>`).join('');
+  document.getElementById('modal-view').classList.remove('hidden');
+}
+
+function updateStatus() {
+  const idea = ideas.find(i => i.id === viewingId);
+  if (!idea) return;
+  idea.status = document.getElementById('view-status').value;
+  save(); render();
+  const color = getCatColor(idea.cat);
+  document.getElementById('view-meta').innerHTML = `
+    <span class="tag" style="background:${color}22;color:${color}">${idea.cat}</span>
+    <span class="tag" style="background:${STATUSES[idea.status].color}22;color:${STATUSES[idea.status].color}">${STATUSES[idea.status].label}</span>
+    <span class="tag" style="background:var(--surface2);color:var(--ink3)">${idea.date}</span>`;
+}
+
+function deleteIdea(id, e) {
+  e.stopPropagation();
+  ideas = ideas.filter(i => i.id !== id);
+  save(); render();
+}
+
+function closeModals() {
+  document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.add('hidden'));
+}
+
+function updateCatList() {
+  const cats = [...new Set(ideas.map(i => i.cat))];
+  document.getElementById('cat-list').innerHTML = cats.map(c => `<option value="${c}">`).join('');
+}
+
+function saveIdea() {
+  const title = document.getElementById('i-title').value.trim();
+  if (!title) return;
+  if (editingId) {
+    const idea = ideas.find(i => i.id === editingId);
+    idea.title  = title;
+    idea.desc   = document.getElementById('i-desc').value.trim();
+    idea.cat    = document.getElementById('i-cat').value.trim() || 'General';
+    idea.status = document.getElementById('i-status').value;
+  } else {
+    ideas.unshift({ id: Date.now(), title, desc: document.getElementById('i-desc').value.trim(), cat: document.getElementById('i-cat').value.trim() || 'General', status: document.getElementById('i-status').value, date: today() });
+  }
+  save(); closeModals(); render();
+}
+
+function render() {
+  const query = document.getElementById('search').value.toLowerCase();
+  let filtered = ideas.filter(i => {
+    const matchFilter = filter === 'all' || i.status === filter;
+    const matchSearch = !query || i.title.toLowerCase().includes(query) || i.desc.toLowerCase().includes(query) || i.cat.toLowerCase().includes(query);
+    return matchFilter && matchSearch;
+  });
+
+  // Stats
+  const weekAgo = daysAgo(7);
+  document.getElementById('stat-total').textContent = ideas.length;
+  document.getElementById('stat-week').textContent = ideas.filter(i => i.date >= weekAgo).length;
+  document.getElementById('stat-building').textContent = ideas.filter(i => i.status === 'building').length;
+  document.getElementById('stat-shipped').textContent = ideas.filter(i => i.status === 'shipped').length;
+  document.getElementById('stat-cats').textContent = new Set(ideas.map(i => i.cat)).size;
+
+  // Ideas grid
+  document.getElementById('ideas-grid').innerHTML = filtered.length
+    ? filtered.map(idea => {
+        const color = getCatColor(idea.cat);
+        const s = STATUSES[idea.status];
+        return `<div class="idea-card status-${idea.status}" onclick="openView(${idea.id})">
+          <div class="idea-header">
+            <div class="idea-title">${idea.title}</div>
+            <div class="idea-cat" style="background:${color}22;color:${color}">${idea.cat}</div>
+          </div>
+          ${idea.desc ? `<div class="idea-body">${idea.desc}</div>` : ''}
+          <div class="idea-footer">
+            <div class="idea-status" style="color:${s.color}">● ${s.label}</div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <div class="idea-date">${idea.date}</div>
+              <div class="idea-actions">
+                <button class="icon-btn del" onclick="deleteIdea(${idea.id}, event)" title="Delete">✕</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      }).join('')
+    : '<div class="empty-state">No ideas found. Capture your first one above.</div>';
+
+  // Rate chart — last 8 weeks
+  const weeks = Array.from({length:8}, (_,i) => {
+    const end = new Date(); end.setDate(end.getDate() - i*7);
+    const start = new Date(end); start.setDate(start.getDate() - 6);
+    const count = ideas.filter(idea => idea.date >= start.toISOString().split('T')[0] && idea.date <= end.toISOString().split('T')[0]).length;
+    const label = `W${8-i}`;
+    return { count, label };
+  }).reverse();
+  const maxW = Math.max(...weeks.map(w => w.count), 1);
+  document.getElementById('rate-chart').innerHTML = weeks.map(w => `
+    <div class="rate-col">
+      <div class="rate-bar ${w.count > 0 ? 'has-ideas' : ''}" style="height:${Math.max(Math.round((w.count/maxW)*65),2)}px"></div>
+      <div class="rate-lbl">${w.label}</div>
+    </div>`).join('');
+
+  // Status breakdown
+  const maxS = Math.max(...Object.keys(STATUSES).map(s => ideas.filter(i => i.status === s).length), 1);
+  document.getElementById('status-breakdown').innerHTML = Object.entries(STATUSES).map(([k,v]) => {
+    const count = ideas.filter(i => i.status === k).length;
+    return `<div class="status-row">
+      <div class="status-dot" style="background:${v.color}"></div>
+      <div class="status-name">${v.label}</div>
+      <div class="status-bar-track"><div class="status-bar-fill" style="width:${Math.round((count/maxS)*100)}%;background:${v.color}"></div></div>
+      <div class="status-count">${count}</div>
+    </div>`;
+  }).join('');
+}
+
+document.querySelectorAll('.modal-backdrop').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) closeModals(); });
+});
+
+render();
+</script>
+</body>
+</html>
